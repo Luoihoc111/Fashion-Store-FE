@@ -10,6 +10,7 @@ import {
   BarChart3,
   MessageSquare,
   Settings,
+  ShieldCheck,
   Sparkles,
   ChevronLeft,
   ChevronRight,
@@ -33,6 +34,7 @@ export const navigationItems = [
   { name: 'Khách hàng', path: '/admin/customers', icon: Users },
   { name: 'Báo cáo & Phân tích', path: '/admin/analytics', icon: BarChart3 },
   { name: 'Tin nhắn', path: '/admin/messages', icon: MessageSquare, hasMsgBadge: true },
+  { name: 'Phân quyền RBAC', path: '/admin/roles', icon: ShieldCheck },
   { name: 'Cài đặt hệ thống', path: '/admin/settings', icon: Settings },
 ];
 

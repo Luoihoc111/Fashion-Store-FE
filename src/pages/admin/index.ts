@@ -7,4 +7,5 @@ export * from './CustomersPage';
 export * from './AnalyticsPage';
 export * from './MessagesPage';
 export * from './SettingsPage';
+export * from './Roles/RolesPage';
 

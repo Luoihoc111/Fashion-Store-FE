@@ -1,25 +1,40 @@
 import apiClient from '@/lib/axios';
 import { BackendResponseObject } from './authService';
 
+export interface PermissionApiResponse {
+  id: number;
+  name: string;
+  description?: string;
+}
+
+export interface RoleApiResponse {
+  id: number;
+  name: string;
+  permissions: PermissionApiResponse[];
+}
+
 export const roleService = {
-  getAllRoles: (): Promise<unknown[]> =>
+  getAllRoles: (): Promise<RoleApiResponse[]> =>
     apiClient.get('/roles'),
 
-  getAllPermissions: (): Promise<unknown[]> =>
+  getAllPermissions: (): Promise<PermissionApiResponse[]> =>
     apiClient.get('/roles/admin/permissions'),
 
-  createRole: (payload: { name: string; description?: string }): Promise<BackendResponseObject<unknown>> =>
+  createRole: (payload: {
+    name: string;
+    permissionNames?: string[];
+  }): Promise<BackendResponseObject<RoleApiResponse>> =>
     apiClient.post('/roles/admin/create', payload),
 
   updateRolePermissions: (
     roleId: number | string,
-    permissionIds: number[]
-  ): Promise<BackendResponseObject<unknown>> =>
-    apiClient.put(`/roles/admin/${roleId}/permissions`, permissionIds),
+    permissionNames: string[]
+  ): Promise<BackendResponseObject<RoleApiResponse>> =>
+    apiClient.put(`/roles/admin/${roleId}/permissions`, permissionNames),
 
   assignRolesToUser: (
     userId: number | string,
-    roleIds: number[]
+    roleNames: string[]
   ): Promise<BackendResponseObject<unknown>> =>
-    apiClient.put(`/roles/admin/users/${userId}/roles`, roleIds),
+    apiClient.put(`/roles/admin/users/${userId}/roles`, { roleNames }),
 };

@@ -31,6 +31,7 @@ import {
   AnalyticsPage,
   MessagesPage,
   SettingsPage,
+  RolesPage,
 } from '@/pages';
 
 export const App: React.FC = () => {
@@ -67,6 +68,7 @@ export const App: React.FC = () => {
             <Route path="users" element={<Navigate to="/admin/customers" replace />} />
             <Route path="analytics" element={<AnalyticsPage />} />
             <Route path="messages" element={<MessagesPage />} />
+            <Route path="roles" element={<RolesPage />} />
             <Route path="settings" element={<SettingsPage />} />
           </Route>
 
