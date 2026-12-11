@@ -25,6 +25,7 @@ export interface ProductApiResponse {
   special_offer?: boolean;
   in_stock?: boolean;
   images?: string[];
+  color_images?: { url: string; color?: string | null }[];
   category_name?: string;
   category_id?: number;
   sizes?: ProductSizeApi[];

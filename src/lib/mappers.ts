@@ -48,6 +48,10 @@ export function mapProductToClient(p: ProductApiResponse): ClientProduct {
     variants: mappedSizes.map((s) => s.name).filter(Boolean).join(', ') || 'S, M, L',
     description: p.description,
     images: (p.images || []).map((img) => resolveImageUrl(img)),
+    colorImages: (p.color_images || []).map((ci) => ({
+      url: resolveImageUrl(ci.url),
+      color: ci.color ?? null,
+    })),
     sizes: mappedSizes,
     color: p.color,
     material: p.material,
@@ -127,7 +131,7 @@ export function mapOrderToAdmin(o: OrderApiResponse): Order {
       productImage: d.product_thumbnail || '',
       price: d.price,
       quantity: d.number_of_products,
-      size: d.size,
+      size: d.size_name || d.size,
       color: d.color,
     })),
     subtotal: o.total_money + (o.coupon_discount || 0),
@@ -160,6 +164,16 @@ export function mapOrderToClient(o: OrderApiResponse): ClientOrder {
       (o.order_details || [])
         .map((d) => `${d.product_name || 'Sản phẩm'} x${d.number_of_products}`)
         .join(', ') || 'Đơn hàng thời trang',
+    items: (o.order_details || []).map((d) => ({
+      id: String(d.id),
+      productId: String(d.product_id || d.id),
+      productName: d.product_name || 'Sản phẩm',
+      productImage: resolveImageUrl(d.product_thumbnail),
+      price: d.price,
+      quantity: d.number_of_products,
+      size: d.size_name || d.size,
+      color: d.color,
+    })),
     totalAmount: o.total_money,
     status,
     paymentStatus: o.payment_status,

@@ -181,6 +181,7 @@ export interface ClientProduct {
   variants: string;
   description?: string;
   images?: string[];
+  colorImages?: { url: string; color?: string | null }[];
   sizes?: ClientProductSize[];
   color?: string;
   material?: string;
@@ -209,6 +210,7 @@ export interface ClientOrder {
   customerName: string;
   customerPhone: string;
   itemsSummary: string;
+  items: OrderItem[];
   totalAmount: number;
   status: 'pending' | 'processing' | 'shipping' | 'completed' | 'cancelled';
   paymentStatus?: string;

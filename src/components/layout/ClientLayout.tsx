@@ -14,7 +14,7 @@ import {
   Flame,
 } from 'lucide-react';
 import { useCart, useUser } from '@/context';
-import { ToastContainer } from '@/components/common';
+import { ToastContainer, BrandLogo } from '@/components/common';
 import {
   MAIN_CATALOG_MENU,
   MainCategoryConfig,
@@ -47,7 +47,7 @@ export const ClientLayout: React.FC = () => {
     <div className="min-h-screen flex flex-col bg-white text-[#0a0a0a]">
       {/* 1. TOP ANNOUNCEMENT BAR */}
       <div className="bg-[#1a2744] text-white text-xs py-2 px-6">
-        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left">
+        <div className="max-w-[1440px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left">
           <div className="font-medium tracking-wide">
             ⚡ MIỄN PHÍ SHIP đơn từ 499K &nbsp;|&nbsp; THU ĐÔNG 2026 — GIẢM ĐẾN 50% ⚡
           </div>
@@ -68,25 +68,20 @@ export const ClientLayout: React.FC = () => {
         className="sticky top-0 z-40 bg-white border-b border-slate-200 shadow-sm"
         onMouseLeave={() => setOpenMenuKey(null)}
       >
-        <div className="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between gap-6">
+        <div className="max-w-[1440px] mx-auto px-6 xl:px-8 h-20 flex items-center justify-between gap-4 xl:gap-6">
           {/* Brand Logo */}
-          <Link to="/" className="flex items-center gap-2.5" onClick={() => setOpenMenuKey(null)}>
-            <div className="h-9 w-9 rounded-lg bg-[#1a2744] text-white flex items-center justify-center font-bold text-lg shadow-sm">
-              F
-            </div>
-            <span className="font-extrabold text-xl tracking-tight text-[#0a0a0a]">
-              FashionStore
-            </span>
+          <Link to="/" className="shrink-0" onClick={() => setOpenMenuKey(null)}>
+            <BrandLogo variant="light" size="md" />
           </Link>
 
           {/* Navigation Links: TRANG CHỦ | ÁO | QUẦN | GIÀY | SALE | ĐƠN HÀNG */}
-          <nav className="hidden lg:flex items-center gap-7 text-xs font-bold tracking-wider uppercase h-full">
+          <nav className="hidden lg:flex items-center gap-5 xl:gap-7 text-xs font-bold tracking-wider uppercase h-full shrink-0">
             <NavLink
               to="/"
               end
               onMouseEnter={() => setOpenMenuKey(null)}
               className={({ isActive }) =>
-                `hover:text-blue-600 transition flex items-center h-full ${
+                `hover:text-blue-600 transition flex items-center h-full whitespace-nowrap shrink-0 ${
                   isActive ? 'text-blue-600' : 'text-slate-700'
                 }`
               }
@@ -102,13 +97,13 @@ export const ClientLayout: React.FC = () => {
               return (
                 <div
                   key={cat.key}
-                  className="h-full flex items-center"
+                  className="h-full flex items-center shrink-0"
                   onMouseEnter={() => setOpenMenuKey(cat.key)}
                 >
                   <Link
                     to={cat.path}
                     onClick={() => setOpenMenuKey(null)}
-                    className={`flex items-center gap-1 h-full border-b-2 transition ${
+                    className={`flex items-center gap-1 h-full border-b-2 transition whitespace-nowrap shrink-0 ${
                       isOpen || isActive
                         ? 'border-slate-900 text-slate-900'
                         : 'border-transparent text-slate-700 hover:text-blue-600'
@@ -127,7 +122,7 @@ export const ClientLayout: React.FC = () => {
               to="/products?sale=true"
               onMouseEnter={() => setOpenMenuKey(null)}
               onClick={() => setOpenMenuKey(null)}
-              className={`font-extrabold hover:text-rose-700 flex items-center gap-1 h-full ${
+              className={`font-extrabold hover:text-rose-700 flex items-center gap-1 h-full whitespace-nowrap shrink-0 ${
                 isSaleActive ? 'text-rose-700 underline underline-offset-4' : 'text-rose-600'
               }`}
             >
@@ -138,7 +133,7 @@ export const ClientLayout: React.FC = () => {
               to="/orders"
               onMouseEnter={() => setOpenMenuKey(null)}
               className={({ isActive }) =>
-                `hover:text-blue-600 transition flex items-center h-full ${
+                `hover:text-blue-600 transition flex items-center h-full whitespace-nowrap shrink-0 ${
                   isActive ? 'text-blue-600' : 'text-slate-700'
                 }`
               }
@@ -148,7 +143,7 @@ export const ClientLayout: React.FC = () => {
           </nav>
 
           {/* Search Box */}
-          <form onSubmit={handleSearchSubmit} className="hidden md:flex relative w-64 xl:w-72">
+          <form onSubmit={handleSearchSubmit} className="hidden md:flex relative w-48 lg:w-56 xl:w-64 shrink">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
             <input
               type="text"
@@ -160,14 +155,18 @@ export const ClientLayout: React.FC = () => {
           </form>
 
           {/* User & Cart Icons */}
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3 shrink-0">
             <Link
               to="/profile"
-              className="flex items-center gap-2 text-slate-700 hover:text-blue-600 p-2 rounded-full hover:bg-slate-50 transition"
+              className="flex items-center gap-2 text-slate-700 hover:text-blue-600 p-2 rounded-full hover:bg-slate-50 transition whitespace-nowrap shrink-0"
               title="Tài khoản"
             >
-              <User className="h-5 w-5" />
-              {user && <span className="hidden xl:inline text-xs font-semibold">{user.fullName}</span>}
+              <User className="h-5 w-5 shrink-0" />
+              {user && (
+                <span className="hidden xl:inline text-xs font-semibold whitespace-nowrap max-w-[160px] truncate">
+                  {user.fullName}
+                </span>
+              )}
             </Link>
 
             <Link
@@ -306,7 +305,9 @@ export const ClientLayout: React.FC = () => {
 
         <div className="max-w-7xl mx-auto py-12 px-6 grid grid-cols-2 md:grid-cols-4 gap-8 text-xs text-slate-400">
           <div>
-            <h4 className="font-bold text-white text-sm mb-4">VỀ FASHIONSTORE</h4>
+            <div className="mb-4">
+              <BrandLogo variant="dark" size="sm" />
+            </div>
             <p className="leading-relaxed">
               Thương hiệu thời trang cao cấp đón đầu xu hướng với thiết kế hiện đại, chất liệu bền vững và trải nghiệm mua sắm tuyệt vời.
             </p>

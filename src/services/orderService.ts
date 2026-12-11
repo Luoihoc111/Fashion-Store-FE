@@ -31,6 +31,7 @@ export interface OrderDetailApi {
   number_of_products: number;
   total_money: number;
   size?: string;
+  size_name?: string;
   color?: string;
 }
 

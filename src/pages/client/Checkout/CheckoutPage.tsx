@@ -8,7 +8,7 @@ import {
   Tag,
 } from 'lucide-react';
 import { useCart, useUser } from '@/context';
-import { couponService, CouponItemApi, orderService, paymentService } from '@/services';
+import { authService, couponService, CouponItemApi, orderService, paymentService, UserAddressApiResponse } from '@/services';
 import { isImageUrl } from '@/lib/utils';
 import { toast } from '@/store';
 
@@ -19,15 +19,30 @@ export const CheckoutPage: React.FC = () => {
   const location = useLocation();
   const initialCouponAppliedRef = useRef(false);
 
+  const [savedAddresses, setSavedAddresses] = useState<UserAddressApiResponse[]>([]);
+  const [selectedAddressId, setSelectedAddressId] = useState<number | null>(null);
+
   const [formData, setFormData] = useState({
     fullName: user?.fullName || '',
     phone: user?.phoneNumber || '',
     email: user?.email || 'customer@fashionstore.vn',
     city: 'Hồ Chí Minh',
     district: 'Quận 1',
-    address: user?.address || '123 Nguyễn Huệ, Phường Bến Nghé',
+    address: user?.address || '',
     notes: 'Giao hàng giờ hành chính',
   });
+
+  const applySavedAddress = (addr: UserAddressApiResponse) => {
+    setSelectedAddressId(addr.id);
+    setFormData((prev) => ({
+      ...prev,
+      fullName: addr.recipient_name || prev.fullName,
+      phone: addr.phone_number || prev.phone,
+      city: '',
+      district: '',
+      address: addr.address_detail || prev.address,
+    }));
+  };
 
   useEffect(() => {
     if (user) {
@@ -38,6 +53,25 @@ export const CheckoutPage: React.FC = () => {
         email: prev.email || user.email || 'customer@fashionstore.vn',
         address: prev.address || user.address || '',
       }));
+      authService
+        .getAddresses()
+        .then((list) => {
+          const itemsList = Array.isArray(list) ? list : [];
+          setSavedAddresses(itemsList);
+          const def = itemsList.find((a) => a.is_default) || itemsList[0];
+          if (def) {
+            setSelectedAddressId(def.id);
+            setFormData((prev) => ({
+              ...prev,
+              fullName: def.recipient_name || prev.fullName,
+              phone: def.phone_number || prev.phone,
+              city: '',
+              district: '',
+              address: def.address_detail || prev.address,
+            }));
+          }
+        })
+        .catch(() => setSavedAddresses([]));
     }
   }, [user]);
 
@@ -148,12 +182,16 @@ export const CheckoutPage: React.FC = () => {
     setIsSubmitting(true);
     try {
       const paymentMethodId = paymentMethod === 'cod' ? 1 : 3;
+      const fullAddress = [formData.address, formData.district, formData.city]
+        .map((s) => s.trim())
+        .filter(Boolean)
+        .join(', ');
       const res = await orderService.create({
         user_id: Number(user.id),
         fullname: formData.fullName.trim(),
         email: formData.email.trim(),
         phone_number: formData.phone.replace(/\s+/g, ''),
-        address: `${formData.address}, ${formData.district}, ${formData.city}`,
+        address: fullAddress,
         note: formData.notes,
         total_money: finalTotal,
         payment_method_id: paymentMethodId,
@@ -209,6 +247,37 @@ export const CheckoutPage: React.FC = () => {
               <span>1. Thông tin người nhận & Địa chỉ giao hàng</span>
             </h3>
 
+            {savedAddresses.length > 0 && (
+              <div className="rounded-xl bg-slate-50 border border-slate-200 p-3 space-y-2">
+                <div className="flex items-center justify-between text-[11px]">
+                  <span className="font-bold text-slate-700">Chọn nhanh từ sổ địa chỉ:</span>
+                  <Link to="/profile" className="text-blue-600 font-semibold hover:underline">
+                    Quản lý địa chỉ
+                  </Link>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {savedAddresses.map((addr) => (
+                    <button
+                      key={addr.id}
+                      type="button"
+                      onClick={() => applySavedAddress(addr)}
+                      className={`text-left rounded-xl border px-3 py-2 text-[11px] transition ${
+                        selectedAddressId === addr.id
+                          ? 'border-blue-600 bg-blue-50 text-blue-800 font-semibold'
+                          : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'
+                      }`}
+                    >
+                      <span className="font-bold">{addr.recipient_name}</span> ({addr.address_type})
+                      {addr.is_default ? ' · Mặc định' : ''}
+                      <div className="text-[10px] text-slate-500 max-w-[260px] truncate">
+                        {addr.address_detail}
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
               <div>
                 <label className="block font-semibold text-slate-700">Họ và tên *</label>
@@ -247,7 +316,7 @@ export const CheckoutPage: React.FC = () => {
                 <label className="block font-semibold text-slate-700">Tỉnh / Thành phố *</label>
                 <input
                   type="text"
-                  required
+                  required={!selectedAddressId}
                   value={formData.city}
                   onChange={(e) => setFormData({ ...formData, city: e.target.value })}
                   className="mt-1 w-full rounded-xl border border-slate-200 p-2.5 focus:border-blue-600 focus:outline-none"
@@ -258,7 +327,7 @@ export const CheckoutPage: React.FC = () => {
                 <label className="block font-semibold text-slate-700">Quận / Huyện *</label>
                 <input
                   type="text"
-                  required
+                  required={!selectedAddressId}
                   value={formData.district}
                   onChange={(e) => setFormData({ ...formData, district: e.target.value })}
                   className="mt-1 w-full rounded-xl border border-slate-200 p-2.5 focus:border-blue-600 focus:outline-none"

@@ -3,20 +3,25 @@ import {
   User,
   MapPin,
   Award,
-  Lock,
   LogOut,
   Edit2,
   Plus,
   Trash2,
-  CheckCircle,
   Ticket,
   Copy,
   Check,
   RefreshCw,
+  X,
+  Star,
 } from 'lucide-react';
 import { useUser } from '@/context';
 import { useNavigate } from 'react-router-dom';
-import { authService, couponService, CouponApiResponse } from '@/services';
+import {
+  authService,
+  couponService,
+  CouponApiResponse,
+  UserAddressApiResponse,
+} from '@/services';
 import { toast } from '@/store';
 import { formatCurrency, formatDateOnly } from '@/lib/utils';
 
@@ -65,18 +70,165 @@ export const ProfilePage: React.FC = () => {
     }
   };
 
-  const [addresses, setAddresses] = useState([
-    { id: 1, type: 'Nhà riêng', name: 'Trần Văn A', phone: '0901 234 567', detail: '123 Nguyễn Huệ, P. Bến Nghé, Quận 1, TP.HCM', isDefault: true },
-    { id: 2, type: 'Văn phòng', name: 'Trần Văn A (Công ty)', phone: '028 3822 1234', detail: '456 Lý Tự Trọng, P. Bến Thành, Quận 1, TP.HCM', isDefault: false },
-  ]);
+  const [addresses, setAddresses] = useState<UserAddressApiResponse[]>([]);
+  const [loadingAddresses, setLoadingAddresses] = useState(false);
+  const [addressModalOpen, setAddressModalOpen] = useState(false);
+  const [editingAddressId, setEditingAddressId] = useState<number | null>(null);
+  const [savingAddress, setSavingAddress] = useState(false);
+  const [addressForm, setAddressForm] = useState({
+    recipientName: '',
+    phoneNumber: '',
+    addressDetail: '',
+    addressType: 'Nhà riêng',
+    isDefault: false,
+  });
+
+  const fetchAddresses = useCallback(async () => {
+    if (!user) {
+      setAddresses([]);
+      return;
+    }
+    setLoadingAddresses(true);
+    try {
+      const list = await authService.getAddresses();
+      setAddresses(Array.isArray(list) ? list : []);
+    } catch {
+      setAddresses([]);
+    } finally {
+      setLoadingAddresses(false);
+    }
+  }, [user]);
+
+  useEffect(() => {
+    if (activeTab === 'address' && user) {
+      fetchAddresses();
+    }
+  }, [activeTab, user, fetchAddresses]);
 
   const [isEditing, setIsEditing] = useState(false);
   const [formData, setFormData] = useState({
-    fullName: user?.fullName || 'Trần Văn A',
-    email: user?.email || 'tran.vana@gmail.com',
-    phoneNumber: user?.phoneNumber || '0901 234 567',
-    address: user?.address || '123 Nguyễn Huệ, P. Bến Nghé, Quận 1, TP.HCM',
+    fullName: user?.fullName || '',
+    email: user?.email || '',
+    phoneNumber: user?.phoneNumber || '',
+    address: user?.address || '',
   });
+
+  useEffect(() => {
+    if (user) {
+      setFormData({
+        fullName: user.fullName || '',
+        email: user.email || '',
+        phoneNumber: user.phoneNumber || '',
+        address: user.address || '',
+      });
+    }
+  }, [user]);
+
+  const openAddAddressModal = () => {
+    setEditingAddressId(null);
+    setAddressForm({
+      recipientName: user?.fullName || '',
+      phoneNumber: user?.phoneNumber || '',
+      addressDetail: '',
+      addressType: 'Nhà riêng',
+      isDefault: addresses.length === 0,
+    });
+    setAddressModalOpen(true);
+  };
+
+  const openEditAddressModal = (addr: UserAddressApiResponse) => {
+    setEditingAddressId(addr.id);
+    setAddressForm({
+      recipientName: addr.recipient_name,
+      phoneNumber: addr.phone_number,
+      addressDetail: addr.address_detail,
+      addressType: addr.address_type || 'Nhà riêng',
+      isDefault: addr.is_default,
+    });
+    setAddressModalOpen(true);
+  };
+
+  const syncDefaultToUserContext = (list: UserAddressApiResponse[]) => {
+    if (!user) return;
+    const def = list.find((a) => a.is_default);
+    if (def && def.address_detail !== user.address) {
+      setUser({ ...user, address: def.address_detail });
+    } else if (list.length === 0 && user.address) {
+      setUser({ ...user, address: '' });
+    }
+  };
+
+  const handleSaveAddress = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const recipient = addressForm.recipientName.trim();
+    const phone = addressForm.phoneNumber.replace(/\s+/g, '').trim();
+    const detail = addressForm.addressDetail.trim();
+    if (!recipient) {
+      toast.warning('Vui lòng nhập tên người nhận.');
+      return;
+    }
+    if (!/^0\d{8,10}$/.test(phone)) {
+      toast.warning('Số điện thoại không hợp lệ (gồm 9-11 số, bắt đầu bằng 0).');
+      return;
+    }
+    if (!detail) {
+      toast.warning('Vui lòng nhập địa chỉ giao hàng cụ thể.');
+      return;
+    }
+
+    setSavingAddress(true);
+    try {
+      const payload = {
+        recipient_name: recipient,
+        phone_number: phone,
+        address_detail: detail,
+        address_type: addressForm.addressType,
+        is_default: addressForm.isDefault,
+      };
+      if (editingAddressId != null) {
+        await authService.updateAddress(editingAddressId, payload);
+        toast.success('Đã cập nhật địa chỉ!');
+      } else {
+        await authService.createAddress(payload);
+        toast.success('Đã thêm địa chỉ mới!');
+      }
+      setAddressModalOpen(false);
+      const refreshed = await authService.getAddresses();
+      const nextList = Array.isArray(refreshed) ? refreshed : [];
+      setAddresses(nextList);
+      syncDefaultToUserContext(nextList);
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || 'Không thể lưu địa chỉ.');
+    } finally {
+      setSavingAddress(false);
+    }
+  };
+
+  const handleSetDefaultAddress = async (addr: UserAddressApiResponse) => {
+    try {
+      await authService.setDefaultAddress(addr.id);
+      const refreshed = await authService.getAddresses();
+      const nextList = Array.isArray(refreshed) ? refreshed : [];
+      setAddresses(nextList);
+      syncDefaultToUserContext(nextList);
+      toast.success('Đã đặt làm địa chỉ mặc định!');
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || 'Không thể đặt địa chỉ mặc định.');
+    }
+  };
+
+  const handleDeleteAddress = async (addr: UserAddressApiResponse) => {
+    try {
+      await authService.deleteAddress(addr.id);
+      const refreshed = await authService.getAddresses();
+      const nextList = Array.isArray(refreshed) ? refreshed : [];
+      setAddresses(nextList);
+      syncDefaultToUserContext(nextList);
+      toast.success('Đã xóa địa chỉ!');
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || 'Không thể xóa địa chỉ.');
+    }
+  };
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -247,42 +399,215 @@ export const ProfilePage: React.FC = () => {
           {activeTab === 'address' && (
             <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-6">
               <div className="flex items-center justify-between border-b border-slate-100 pb-4">
-                <h3 className="font-bold text-base text-slate-900">Địa chỉ giao hàng</h3>
+                <div>
+                  <h3 className="font-bold text-base text-slate-900">Địa chỉ giao hàng</h3>
+                  <p className="text-[11px] text-slate-400 mt-0.5">
+                    Quản lý sổ địa chỉ nhận hàng cho tài khoản của bạn
+                  </p>
+                </div>
                 <button
-                  onClick={() => alert('Thêm địa chỉ mới')}
-                  className="flex items-center gap-1 rounded-xl bg-blue-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-blue-700"
+                  type="button"
+                  onClick={openAddAddressModal}
+                  className="flex items-center gap-1 rounded-xl bg-blue-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-blue-700 transition"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   <span>Thêm địa chỉ</span>
                 </button>
               </div>
 
-              <div className="space-y-4">
-                {addresses.map((a) => (
-                  <div
-                    key={a.id}
-                    className={`rounded-2xl border p-4 text-xs space-y-2 ${
-                      a.isDefault ? 'border-blue-600 bg-blue-50/20' : 'border-slate-200'
-                    }`}
+              {loadingAddresses ? (
+                <div className="p-8 text-center text-xs text-slate-400">
+                  Đang tải sổ địa chỉ...
+                </div>
+              ) : addresses.length === 0 ? (
+                <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 p-8 text-center space-y-3">
+                  <MapPin className="h-7 w-7 text-slate-300 mx-auto" />
+                  <p className="text-xs text-slate-500">Bạn chưa lưu địa chỉ giao hàng nào.</p>
+                  <button
+                    type="button"
+                    onClick={openAddAddressModal}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-bold text-white hover:bg-blue-600 transition"
                   >
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <span className="font-bold text-slate-900">{a.name}</span>
-                        <span className="rounded bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-600">
-                          {a.type}
-                        </span>
-                        {a.isDefault && (
-                          <span className="rounded bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">
-                            Mặc định
+                    <Plus className="h-3.5 w-3.5" />
+                    <span>Thêm địa chỉ đầu tiên</span>
+                  </button>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {addresses.map((a) => (
+                    <div
+                      key={a.id}
+                      className={`rounded-2xl border p-4 text-xs space-y-2.5 transition ${
+                        a.is_default ? 'border-blue-600 bg-blue-50/20' : 'border-slate-200'
+                      }`}
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-bold text-slate-900">{a.recipient_name}</span>
+                          <span className="rounded bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-600">
+                            {a.address_type}
                           </span>
-                        )}
+                          {a.is_default && (
+                            <span className="rounded bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">
+                              Mặc định
+                            </span>
+                          )}
+                        </div>
+                        <span className="text-slate-500 font-medium">{a.phone_number}</span>
                       </div>
-                      <span className="text-slate-500">{a.phone}</span>
-                    </div>
 
-                    <p className="text-slate-600">{a.detail}</p>
+                      <p className="text-slate-600">{a.address_detail}</p>
+
+                      <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                        {!a.is_default && (
+                          <button
+                            type="button"
+                            onClick={() => handleSetDefaultAddress(a)}
+                            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:border-blue-600 hover:text-blue-600 transition"
+                          >
+                            <Star className="h-3 w-3" />
+                            <span>Đặt mặc định</span>
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => openEditAddressModal(a)}
+                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 transition"
+                        >
+                          <Edit2 className="h-3 w-3" />
+                          <span>Sửa</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteAddress(a)}
+                          className="inline-flex items-center gap-1 rounded-lg border border-rose-200 px-2.5 py-1 text-[11px] font-semibold text-rose-600 hover:bg-rose-50 transition"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                          <span>Xóa</span>
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {addressModalOpen && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm px-4">
+              <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl space-y-5">
+                <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                  <h4 className="font-extrabold text-base text-slate-900">
+                    {editingAddressId != null ? 'Cập nhật địa chỉ' : 'Thêm địa chỉ mới'}
+                  </h4>
+                  <button
+                    type="button"
+                    onClick={() => setAddressModalOpen(false)}
+                    className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+
+                <form onSubmit={handleSaveAddress} className="space-y-4 text-xs">
+                  <div>
+                    <label className="block font-semibold text-slate-700">Họ tên người nhận *</label>
+                    <input
+                      type="text"
+                      required
+                      maxLength={100}
+                      value={addressForm.recipientName}
+                      onChange={(e) =>
+                        setAddressForm((prev) => ({ ...prev, recipientName: e.target.value }))
+                      }
+                      placeholder="VD: Đoàn Tiến Đạt"
+                      className="mt-1 w-full rounded-xl border border-slate-200 p-2.5 focus:border-blue-600 focus:outline-none"
+                    />
                   </div>
-                ))}
+
+                  <div>
+                    <label className="block font-semibold text-slate-700">Số điện thoại *</label>
+                    <input
+                      type="tel"
+                      required
+                      maxLength={20}
+                      value={addressForm.phoneNumber}
+                      onChange={(e) =>
+                        setAddressForm((prev) => ({ ...prev, phoneNumber: e.target.value }))
+                      }
+                      placeholder="VD: 0901234567"
+                      className="mt-1 w-full rounded-xl border border-slate-200 p-2.5 focus:border-blue-600 focus:outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block font-semibold text-slate-700 mb-1.5">Loại địa chỉ</label>
+                    <div className="flex gap-2">
+                      {['Nhà riêng', 'Văn phòng', 'Khác'].map((t) => (
+                        <button
+                          key={t}
+                          type="button"
+                          onClick={() =>
+                            setAddressForm((prev) => ({ ...prev, addressType: t }))
+                          }
+                          className={`rounded-xl px-3 py-1.5 font-semibold border transition ${
+                            addressForm.addressType === t
+                              ? 'border-blue-600 bg-blue-50 text-blue-600'
+                              : 'border-slate-200 text-slate-600 hover:bg-slate-50'
+                          }`}
+                        >
+                          {t}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block font-semibold text-slate-700">
+                      Địa chỉ chi tiết (Số nhà, đường, phường/xã, quận/huyện, tỉnh/TP) *
+                    </label>
+                    <textarea
+                      rows={2}
+                      required
+                      maxLength={255}
+                      value={addressForm.addressDetail}
+                      onChange={(e) =>
+                        setAddressForm((prev) => ({ ...prev, addressDetail: e.target.value }))
+                      }
+                      placeholder="VD: 123 Nguyễn Huệ, P. Bến Nghé, Quận 1, TP.HCM"
+                      className="mt-1 w-full rounded-xl border border-slate-200 p-2.5 focus:border-blue-600 focus:outline-none"
+                    />
+                  </div>
+
+                  <label className="flex items-center gap-2 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={addressForm.isDefault}
+                      onChange={(e) =>
+                        setAddressForm((prev) => ({ ...prev, isDefault: e.target.checked }))
+                      }
+                      className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                    />
+                    <span className="font-semibold text-slate-700">Đặt làm địa chỉ mặc định</span>
+                  </label>
+
+                  <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
+                    <button
+                      type="button"
+                      onClick={() => setAddressModalOpen(false)}
+                      className="rounded-xl border border-slate-200 px-4 py-2 font-semibold text-slate-600 hover:bg-slate-50"
+                    >
+                      Hủy
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={savingAddress}
+                      className="rounded-xl bg-blue-600 px-5 py-2 font-bold text-white hover:bg-blue-700 disabled:opacity-50"
+                    >
+                      {savingAddress ? 'Đang lưu...' : 'Lưu địa chỉ'}
+                    </button>
+                  </div>
+                </form>
               </div>
             </div>
           )}

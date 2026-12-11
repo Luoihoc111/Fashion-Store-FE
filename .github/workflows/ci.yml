@@ -1,0 +1,44 @@
+name: CI - Node.js
+
+on:
+  push:
+    branches: [main, dat, hung]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: fe-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Lint & Build (Node 20)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout ma nguon
+        uses: actions/checkout@v4
+
+      - name: Cai dat Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      - name: Cai dat thu vien
+        run: npm ci
+
+      - name: Kiem tra TypeScript (Lint)
+        run: npm run lint
+
+      - name: Build ung dung Vite
+        run: npm run build
+        env:
+          VITE_API_URL: ${{ vars.VITE_API_URL || 'http://localhost:8090/api/v1' }}
+
+      - name: Luu artifact dist
+        uses: actions/upload-artifact@v4
+        with:
+          name: fashionstore-frontend-dist
+          path: dist
+          retention-days: 7

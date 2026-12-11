@@ -62,6 +62,23 @@ export interface UpdateUserPayload {
   role_id?: number;
 }
 
+export interface UserAddressApiResponse {
+  id: number;
+  recipient_name: string;
+  phone_number: string;
+  address_detail: string;
+  address_type: string;
+  is_default: boolean;
+}
+
+export interface UserAddressPayload {
+  recipient_name: string;
+  phone_number: string;
+  address_detail: string;
+  address_type?: string;
+  is_default?: boolean;
+}
+
 export const authService = {
   login: (payload: LoginPayload): Promise<LoginApiResponse> =>
     apiClient.post('/users/login', payload),
@@ -79,6 +96,24 @@ export const authService = {
 
   updateProfile: (userId: number | string, payload: UpdateUserPayload): Promise<UserApiResponse> =>
     apiClient.patch(`/users/user/details/${userId}`, payload),
+
+  getAddresses: (): Promise<UserAddressApiResponse[]> =>
+    apiClient.get('/users/user/addresses'),
+
+  createAddress: (payload: UserAddressPayload): Promise<UserAddressApiResponse> =>
+    apiClient.post('/users/user/addresses', payload),
+
+  updateAddress: (
+    addressId: number | string,
+    payload: UserAddressPayload
+  ): Promise<UserAddressApiResponse> =>
+    apiClient.put(`/users/user/addresses/${addressId}`, payload),
+
+  setDefaultAddress: (addressId: number | string): Promise<UserAddressApiResponse> =>
+    apiClient.patch(`/users/user/addresses/${addressId}/default`),
+
+  deleteAddress: (addressId: number | string): Promise<unknown> =>
+    apiClient.delete(`/users/user/addresses/${addressId}`),
 
   getAllUsers: (params?: {
     keyword?: string;

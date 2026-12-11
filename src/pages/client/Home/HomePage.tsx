@@ -87,6 +87,41 @@ export const HomePage: React.FC = () => {
 
   const displayedProducts = filteredProducts.slice(0, 8);
 
+  const heroFeaturedItems = useMemo(() => {
+    const active = products.filter((p) => !isInnerwearProduct(p.name) && p.thumbnail);
+    const findByIdOrKeyword = (preferredId: string, keywords: string[]) =>
+      active.find((p) => p.id === preferredId) ||
+      active.find((p) => keywords.some((kw) => normalizeText(p.name).includes(kw)));
+
+    const puffer = findByIdOrKeyword('74', ['ao phao', 'ultrawarm', 'ao khoac']);
+    const studioFemale = findByIdOrKeyword('86', ['ao khoac the thao nu studio', 'ao phao nu', 'ao khoac nu']);
+    const jogger = findByIdOrKeyword('159', ['jogger', 'quan']);
+
+    return [
+      {
+        product: puffer,
+        tag: '#Puffer Jacket',
+        badge: 'Giảm 35%',
+        badgeColor: 'text-amber-400',
+        offsetClass: '',
+      },
+      {
+        product: studioFemale,
+        tag: '#Studio Jacket',
+        badge: 'Mới ra mắt',
+        badgeColor: 'text-rose-400',
+        offsetClass: 'translate-y-4',
+      },
+      {
+        product: jogger,
+        tag: '#Jogger Pants',
+        badge: 'Bán chạy nhất',
+        badgeColor: 'text-emerald-400',
+        offsetClass: '',
+      },
+    ];
+  }, [products]);
+
   const viewAllHref =
     selectedFilter === 'ALL'
       ? '/products'
@@ -136,23 +171,35 @@ export const HomePage: React.FC = () => {
             </div>
           </div>
 
-          {/* Hero Visual Mockup */}
-          <div className="grid grid-cols-3 gap-4 p-4 rounded-3xl bg-white/5 border border-white/10">
-            <div className="rounded-2xl bg-slate-800/80 p-6 flex flex-col items-center justify-center text-center shadow-lg aspect-[3/4]">
-              <span className="text-6xl">🧥</span>
-              <p className="mt-4 text-xs font-bold text-slate-200">#Puffer Jacket</p>
-              <p className="text-[10px] text-amber-400 mt-1">Giảm 35%</p>
-            </div>
-            <div className="rounded-2xl bg-slate-800/80 p-6 flex flex-col items-center justify-center text-center shadow-lg aspect-[3/4] translate-y-4">
-              <span className="text-6xl">👗</span>
-              <p className="mt-4 text-xs font-bold text-slate-200">#Maxi Dress</p>
-              <p className="text-[10px] text-rose-400 mt-1">Mới ra mắt</p>
-            </div>
-            <div className="rounded-2xl bg-slate-800/80 p-6 flex flex-col items-center justify-center text-center shadow-lg aspect-[3/4]">
-              <span className="text-6xl">👖</span>
-              <p className="mt-4 text-xs font-bold text-slate-200">#Slimfit Jean</p>
-              <p className="text-[10px] text-emerald-400 mt-1">Bán chạy nhất</p>
-            </div>
+          {/* Hero Visual Lookbook (using real product thumbnails from the catalog below) */}
+          <div className="grid grid-cols-3 gap-3 sm:gap-4 p-3 sm:p-4 rounded-3xl bg-white/5 border border-white/10 backdrop-blur-sm">
+            {heroFeaturedItems.map((item, idx) =>
+              item.product ? (
+                <Link
+                  key={item.product.id}
+                  to={`/products/${item.product.id}`}
+                  className={`group relative overflow-hidden rounded-2xl bg-slate-900 shadow-lg aspect-[3/4] block border border-white/10 ${item.offsetClass}`}
+                >
+                  <img
+                    src={item.product.thumbnail}
+                    alt={item.product.name}
+                    className="h-full w-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent" />
+                  <div className="absolute inset-x-0 bottom-0 p-3 text-center">
+                    <p className="text-xs font-bold text-white tracking-wide">{item.tag}</p>
+                    <p className={`text-[10px] font-semibold mt-0.5 ${item.badgeColor}`}>
+                      {item.badge}
+                    </p>
+                  </div>
+                </Link>
+              ) : (
+                <div
+                  key={idx}
+                  className={`rounded-2xl bg-slate-800/70 animate-pulse aspect-[3/4] ${item.offsetClass}`}
+                />
+              )
+            )}
           </div>
         </div>
       </section>

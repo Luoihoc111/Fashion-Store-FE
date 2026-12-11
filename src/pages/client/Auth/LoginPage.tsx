@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Phone, Lock, Eye, EyeOff, Zap } from 'lucide-react';
+import { Phone, Lock, Eye, EyeOff } from 'lucide-react';
+import { BrandLogo } from '@/components/common';
 import { useUser } from '@/context';
 import { authService, UserApiResponse } from '@/services';
 import apiClient, { ADMIN_TOKEN_KEY, ADMIN_USER_KEY, TOKEN_KEY, USER_KEY } from '@/lib/axios';
@@ -73,10 +74,8 @@ export const LoginPage: React.FC = () => {
   return (
     <div className="min-h-[80vh] flex items-center justify-center px-4 py-12">
       <div className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-8 shadow-xl space-y-6">
-        <div className="text-center space-y-2">
-          <div className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-[#1a2744] text-white shadow-md">
-            <Zap className="h-6 w-6 text-amber-400 fill-amber-400" />
-          </div>
+        <div className="text-center space-y-2 flex flex-col items-center">
+          <BrandLogo variant="light" size="lg" showText={false} />
           <h2 className="text-2xl font-black text-slate-900">Đăng nhập tài khoản</h2>
           <p className="text-xs text-slate-400">Chào mừng bạn trở lại với FashionStore</p>
         </div>
