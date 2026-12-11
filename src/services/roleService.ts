@@ -37,4 +37,7 @@ export const roleService = {
     roleNames: string[]
   ): Promise<BackendResponseObject<unknown>> =>
     apiClient.put(`/roles/admin/users/${userId}/roles`, { roleNames }),
+
+  deleteRole: (roleId: number | string): Promise<BackendResponseObject<unknown>> =>
+    apiClient.delete(`/roles/admin/${roleId}`),
 };

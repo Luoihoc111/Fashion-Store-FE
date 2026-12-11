@@ -9,6 +9,7 @@ import {
   RefreshCw,
   Check,
   X,
+  Trash2,
 } from 'lucide-react';
 import {
   authService,
@@ -125,6 +126,26 @@ export const RolesPage: React.FC = () => {
       toast.error(err?.response?.data?.message || 'Không thể cập nhật quyền cho vai trò.');
     } finally {
       setSavingPerms(false);
+    }
+  };
+
+  const isCoreRole = (name?: string) =>
+    ['ADMIN', 'ROLE_ADMIN', 'USER', 'ROLE_MEMBER'].includes((name || '').toUpperCase());
+
+  const handleDeleteRole = async (role: RoleApiResponse) => {
+    if (isCoreRole(role.name)) {
+      toast.warning(`Không thể xóa vai trò mặc định ${role.name}.`);
+      return;
+    }
+    try {
+      await roleService.deleteRole(role.id);
+      toast.success(`Đã xóa vai trò ${role.name}`);
+      if (selectedRoleId === role.id) {
+        setSelectedRoleId(null);
+      }
+      await loadRbacData();
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || 'Không thể xóa vai trò này.');
     }
   };
 
@@ -319,15 +340,27 @@ export const RolesPage: React.FC = () => {
                     </p>
                   </div>
 
-                  <button
-                    type="button"
-                    disabled={savingPerms}
-                    onClick={handleSaveRolePermissions}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-bold text-white hover:bg-blue-600 transition disabled:opacity-50"
-                  >
-                    <Save className="h-3.5 w-3.5" />
-                    <span>{savingPerms ? 'Đang lưu...' : 'Lưu phân quyền'}</span>
-                  </button>
+                  <div className="flex items-center gap-2">
+                    {!isCoreRole(selectedRole.name) && (
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteRole(selectedRole)}
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-rose-500/40 bg-rose-500/10 px-3.5 py-2 text-xs font-bold text-rose-500 hover:bg-rose-500 hover:text-white transition"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        <span>Xóa Role</span>
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      disabled={savingPerms}
+                      onClick={handleSaveRolePermissions}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-bold text-white hover:bg-blue-600 transition disabled:opacity-50"
+                    >
+                      <Save className="h-3.5 w-3.5" />
+                      <span>{savingPerms ? 'Đang lưu...' : 'Lưu phân quyền'}</span>
+                    </button>
+                  </div>
                 </div>
 
                 <div className="space-y-5">
