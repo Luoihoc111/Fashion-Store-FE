@@ -75,3 +75,26 @@ jobs:
           build-args: |
             VITE_API_URL=${{ vars.VITE_API_URL || 'http://localhost:8090/api/v1' }}
           tags: fashionstore-frontend:ci-verify
+
+  deploy-live-web:
+    name: Deploy Web Live (Self-Hosted Docker + Tunnel)
+    needs: [test, build-and-push]
+    if: (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch') && vars.ENABLE_SELF_HOSTED_DEPLOY == 'true'
+    runs-on: [self-hosted, Windows]
+    steps:
+      - name: Checkout Frontend (main)
+        uses: actions/checkout@v4
+        with:
+          path: Fashion-Store-FE
+
+      - name: Checkout Backend (main)
+        uses: actions/checkout@v4
+        with:
+          repository: Luoihoc111/Fashion-Store1
+          ref: main
+          path: Fashion-Store1
+
+      - name: Build va Deploy Web Public qua Docker Compose + Cloudflare Tunnel
+        shell: powershell
+        working-directory: Fashion-Store1
+        run: .\scripts\deploy-live.ps1 -FrontendPath "../Fashion-Store-FE"
